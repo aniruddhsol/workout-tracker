@@ -82,7 +82,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 .card h2{font-size:18px;margin-bottom:10px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:600}
-select,input[type=number],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+select,input[type=number],input[type=email],input[type=password],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
 textarea{resize:vertical;min-height:72px}
 .btn{width:100%;padding:14px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--font-display);font-weight:700;font-size:20px;cursor:pointer;margin-bottom:12px}
 .streak{color:var(--mute);font-size:14px;text-align:center;margin-top:4px}
@@ -167,6 +167,17 @@ textarea{resize:vertical;min-height:72px}
     <h2>Totals</h2>
     <div class="list" id="totals"></div>
   </div>
+  <div class="card" id="syncCard" hidden>
+    <h2>Sync</h2>
+    <div class="streak" id="syncState" style="text-align:left;margin:0 0 10px"></div>
+    <div id="syncForm">
+      <label for="syEmail">Email</label><input id="syEmail" type="email" autocomplete="email" inputmode="email">
+      <label for="syPw" style="margin-top:10px">Password (6 or more characters)</label><input id="syPw" type="password" autocomplete="current-password">
+      <div class="row" style="margin-top:10px"><button class="pill" id="syIn" type="button">Sign in</button><button class="pill" id="syUp" type="button">Create account</button></div>
+      <div id="syErr" role="alert" style="color:var(--bad);font-size:14px;margin-top:8px"></div>
+    </div>
+    <div id="syncOut" hidden><button class="pill" id="syOut" type="button">Sign out</button></div>
+  </div>
 </section>
 
 </div>
@@ -210,6 +221,10 @@ textarea{resize:vertical;min-height:72px}
   </div>
 </div>
 
+<script>
+/* Paste your Firebase web app config values here to turn on sync. */
+window.WT_FIREBASE={apiKey:"",authDomain:"",projectId:"",appId:""};
+</script>
 <script>
 (function(){
 "use strict";
@@ -518,31 +533,81 @@ renderPlan();
 show(VIEWS.indexOf(location.hash.replace("#",""))>=0?location.hash.replace("#",""):"today");
 
 /* ---------- sync across devices (private to this person) ---------- */
+var unsub=null;
+function stopSync(){if(unsub){try{unsub();}catch(e){}}unsub=null;dbRef=null;dbBase="";}
+function startSync(db,base){
+  stopSync();
+  var first=true;
+  unsub=db.collection(base).onSnapshot(function(snap){
+    var remote={};
+    snap.docs.forEach(function(d){remote[d.id]=d.data();});
+    Object.keys(remote).forEach(function(k){if(timers[k])return;logs[k]=norm(remote[k]);});
+    saveLocal();
+    var serverRead=!(snap.metadata&&snap.metadata.fromCache);
+    if(first&&serverRead){
+      first=false;dbRef=db;dbBase=base;
+      Object.keys(logs).forEach(function(k){if(!remote[k]||dirty[k])pushRemote(k);});
+      dirty={};
+    }else if(!dbRef){dbRef=db;dbBase=base;}
+    renderAll();
+  },function(){});
+}
+
+/* claude.ai hosting */
 (async function(){
   try{
     if(!window.claude||!claude.use)return;
     var user=await claude.use("user"),db=await claude.use("db");
     if(!user||!db||!user.id)return;
     var id=await user.id();
-    var base="data/users/"+id+"/lists/logs";
-    var first=true;
-    db.collection(base).onSnapshot(function(snap){
-      var remote={};
-      snap.docs.forEach(function(d){remote[d.id]=d.data();});
-      Object.keys(remote).forEach(function(k){
-        if(timers[k])return;
-        logs[k]=norm(remote[k]);
-      });
-      saveLocal();
-      var serverRead=!(snap.metadata&&snap.metadata.fromCache);
-      if(first&&serverRead){
-        first=false;dbRef=db;dbBase=base;
-        Object.keys(logs).forEach(function(k){if(!remote[k]||dirty[k])pushRemote(k);});
-        dirty={};
-      }else if(!dbRef){dbRef=db;dbBase=base;}
-      renderAll();
-    },function(){});
+    startSync(db,"data/users/"+id+"/lists/logs");
   }catch(e){}
+})();
+
+/* Firebase (GitHub Pages and other hosts) */
+(async function(){
+  var cfg=window.WT_FIREBASE;
+  if(window.claude||!cfg||!cfg.apiKey)return;
+  var st=$("#syncState");
+  $("#syncCard").hidden=false;
+  st.textContent="Loading sync...";
+  function msg(e){
+    var c=e&&e.code||"";
+    if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found")return "Wrong email or password.";
+    if(c==="auth/email-already-in-use")return "That email already has an account. Use Sign in.";
+    if(c==="auth/weak-password")return "Use at least 6 characters.";
+    if(c==="auth/invalid-email")return "Enter a valid email address.";
+    return "Could not sign in. Check the details and try again.";
+  }
+  try{
+    var B="https://www.gstatic.com/firebasejs/10.14.1/";
+    var A=await import(B+"firebase-app.js"),Au=await import(B+"firebase-auth.js"),F=await import(B+"firebase-firestore.js");
+    var app=A.initializeApp(cfg),auth=Au.getAuth(app),fs=F.getFirestore(app);
+    var adapter={
+      collection:function(p){return {onSnapshot:function(cb,er){return F.onSnapshot(F.collection(fs,p),{includeMetadataChanges:true},cb,er);}};},
+      doc:function(p){return {set:function(data){return F.setDoc(F.doc(fs,p),data);}};}
+    };
+    Au.onAuthStateChanged(auth,function(u){
+      if(u){
+        $("#syncForm").hidden=true;$("#syncOut").hidden=false;
+        st.textContent="Synced as "+u.email+". Your logs are saved online.";
+        startSync(adapter,"users/"+u.uid+"/logs");
+      }else{
+        stopSync();
+        $("#syncForm").hidden=false;$("#syncOut").hidden=true;
+        st.textContent="Not signed in. Logs are saved on this device only. Sign in to save them online.";
+      }
+    });
+    function go(fn){
+      var e=$("#syEmail").value.trim(),p=$("#syPw").value;
+      $("#syErr").textContent="";
+      if(!e||!p){$("#syErr").textContent="Enter your email and password.";return;}
+      fn(auth,e,p).catch(function(x){$("#syErr").textContent=msg(x);});
+    }
+    $("#syIn").addEventListener("click",function(){go(Au.signInWithEmailAndPassword);});
+    $("#syUp").addEventListener("click",function(){go(Au.createUserWithEmailAndPassword);});
+    $("#syOut").addEventListener("click",function(){Au.signOut(auth);});
+  }catch(e){st.textContent="Sync is unavailable right now. Logs are saved on this device only.";}
 })();
 })();
 </script>
