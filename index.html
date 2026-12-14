@@ -169,14 +169,7 @@ textarea{resize:vertical;min-height:72px}
   </div>
   <div class="card" id="syncCard" hidden>
     <h2>Sync</h2>
-    <div class="streak" id="syncState" style="text-align:left;margin:0 0 10px"></div>
-    <div id="syncForm">
-      <label for="syEmail">Email</label><input id="syEmail" type="email" autocomplete="email" inputmode="email">
-      <label for="syPw" style="margin-top:10px">Password (6 or more characters)</label><input id="syPw" type="password" autocomplete="current-password">
-      <div class="row" style="margin-top:10px"><button class="pill" id="syIn" type="button">Sign in</button><button class="pill" id="syUp" type="button">Create account</button></div>
-      <div id="syErr" role="alert" style="color:var(--bad);font-size:14px;margin-top:8px"></div>
-    </div>
-    <div id="syncOut" hidden><button class="pill" id="syOut" type="button">Sign out</button></div>
+    <div class="streak" id="syncState" style="text-align:left;margin:0"></div>
   </div>
 </section>
 
@@ -564,49 +557,23 @@ function startSync(db,base){
   }catch(e){}
 })();
 
-/* Firebase (GitHub Pages and other hosts) */
+/* Firebase (GitHub Pages and other hosts): one shared log, no sign-in */
 (async function(){
   var cfg=window.WT_FIREBASE;
   if(window.claude||!cfg||!cfg.apiKey)return;
   var st=$("#syncState");
   $("#syncCard").hidden=false;
-  st.textContent="Loading sync...";
-  function msg(e){
-    var c=e&&e.code||"";
-    if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found")return "Wrong email or password.";
-    if(c==="auth/email-already-in-use")return "That email already has an account. Use Sign in.";
-    if(c==="auth/weak-password")return "Use at least 6 characters.";
-    if(c==="auth/invalid-email")return "Enter a valid email address.";
-    return "Could not sign in. Check the details and try again.";
-  }
+  st.textContent="Connecting...";
   try{
     var B="https://www.gstatic.com/firebasejs/10.14.1/";
-    var A=await import(B+"firebase-app.js"),Au=await import(B+"firebase-auth.js"),F=await import(B+"firebase-firestore.js");
-    var app=A.initializeApp(cfg),auth=Au.getAuth(app),fs=F.getFirestore(app);
+    var A=await import(B+"firebase-app.js"),F=await import(B+"firebase-firestore.js");
+    var app=A.initializeApp(cfg),fs=F.getFirestore(app);
     var adapter={
-      collection:function(p){return {onSnapshot:function(cb,er){return F.onSnapshot(F.collection(fs,p),{includeMetadataChanges:true},cb,er);}};},
+      collection:function(p){return {onSnapshot:function(cb,er){return F.onSnapshot(F.collection(fs,p),{includeMetadataChanges:true},cb,function(e){st.textContent="Sync is unavailable. Logs are saved on this device only.";if(er)er(e);});}};},
       doc:function(p){return {set:function(data){return F.setDoc(F.doc(fs,p),data);}};}
     };
-    Au.onAuthStateChanged(auth,function(u){
-      if(u){
-        $("#syncForm").hidden=true;$("#syncOut").hidden=false;
-        st.textContent="Synced as "+u.email+". Your logs are saved online.";
-        startSync(adapter,"users/"+u.uid+"/logs");
-      }else{
-        stopSync();
-        $("#syncForm").hidden=false;$("#syncOut").hidden=true;
-        st.textContent="Not signed in. Logs are saved on this device only. Sign in to save them online.";
-      }
-    });
-    function go(fn){
-      var e=$("#syEmail").value.trim(),p=$("#syPw").value;
-      $("#syErr").textContent="";
-      if(!e||!p){$("#syErr").textContent="Enter your email and password.";return;}
-      fn(auth,e,p).catch(function(x){$("#syErr").textContent=msg(x);});
-    }
-    $("#syIn").addEventListener("click",function(){go(Au.signInWithEmailAndPassword);});
-    $("#syUp").addEventListener("click",function(){go(Au.createUserWithEmailAndPassword);});
-    $("#syOut").addEventListener("click",function(){Au.signOut(auth);});
+    st.textContent="Synced online. Your logs are shared across your devices.";
+    startSync(adapter,"tracker/aniruddh/logs");
   }catch(e){st.textContent="Sync is unavailable right now. Logs are saved on this device only.";}
 })();
 })();
