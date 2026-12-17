@@ -4,34 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Workout tracker</title>
-<meta name="claude:search" content="A phone-friendly daily workout tracker with a 15 minute bodyweight core routine, a 5 minute minimum routine and optional add-ons. Tick off gym, core or minimum for each day, run a guided interval timer, and see streaks and a 4 week calendar. Also called a habit tracker or fitness log.">
+<meta name="claude:search" content="A phone-friendly daily workout tracker for two people with separate plans, a guided interval timer, a gym muscle-group log, gentle back-friendly stretches, streaks and a shared progress view.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
-/* Layout: one narrow column, bottom tab bar, big tap targets for use on a phone between meetings. */
-:root{
-  --bg:#f4f6f8; --card:#ffffff; --ink:#14202b; --mute:#5c6b7a; --line:#dde3ea;
-  --accent:#3346d3; --accent-ink:#ffffff;
-  --good:#1d7a4a; --good-bg:#dff3e6; --bad:#b4372b; --bad-bg:#fbe3df;
-  --font-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
-  --font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0d1319; --card:#151d26; --ink:#e8eef4; --mute:#93a2b2; --line:#263240;
-    --accent:#8c9bff; --accent-ink:#0d1319;
-    --good:#5fd08e; --good-bg:#153525; --bad:#ff8e80; --bad-bg:#3a1b17;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0d1319; --card:#151d26; --ink:#e8eef4; --mute:#93a2b2; --line:#263240;
-  --accent:#8c9bff; --accent-ink:#0d1319;
-  --good:#5fd08e; --good-bg:#153525; --bad:#ff8e80; --bad-bg:#3a1b17;
+/* Two palettes. Aniruddh: black with greys. Katyayani: white with pink.
+   Variables are scoped by data-p so a section can carry the other person's colours. */
+:root,[data-p="a"]{
+  --bg:#000000; --card:#0e0e0e; --card2:#181818; --ink:#f2f2f2; --mute:#8d8d8d; --line:#262626;
+  --accent:#f2f2f2; --accent-ink:#000000; --soft:#1f1f1f;
+  --done-bg:#e8e8e8; --done-ink:#000000; --miss-ink:#6f6f6f; --miss-line:#3a3a3a;
   color-scheme:dark;
 }
+[data-p="k"]{
+  --bg:#fff7fa; --card:#ffffff; --card2:#fff0f5; --ink:#3b1e2b; --mute:#8f6878; --line:#f5d7e3;
+  --accent:#e2558a; --accent-ink:#ffffff; --soft:#ffe6ef;
+  --done-bg:#ffd3e3; --done-ink:#a32858; --miss-ink:#b39aa5; --miss-line:#e9cbd7;
+  color-scheme:light;
+}
+:root{--font-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;--font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -43,66 +40,184 @@ button,select,input,textarea{font:inherit;color:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:16px}
 [hidden]{display:none!important}
 .num{font-variant-numeric:tabular-nums}
-</style>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0d1319">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-</head>
-<body>
-<div class="wrap">
 
-<style>
+/* splash + intro */
+.splash,.intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));background:#000;color:#f2f2f2}
+.splash{transition:opacity .4s ease}
+.splash.fade{opacity:0}
+.splash .logo{width:96px;height:96px;border-radius:26px;background:#111;display:grid;place-items:center;animation:pop .6s ease both}
+.splash h1{font-size:40px;margin-top:18px;letter-spacing:.02em;animation:rise .6s .15s ease both}
+.splash p{color:#8d8d8d;margin:6px 0 0;animation:rise .6s .3s ease both}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.intro{background:linear-gradient(180deg,#000 0 50%,#fff7fa 50% 100%);justify-content:stretch;padding:0}
+.intro .q{position:absolute;top:calc(18px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-family:var(--font-display);font-weight:700;font-size:22px;color:#8d8d8d;letter-spacing:.04em;z-index:1}
+.who{flex:1;width:100%;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px}
+.who .nm{font-family:var(--font-display);font-weight:700;font-size:44px}
+.who .ds{font-size:15px;opacity:.75}
+.who .av{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:32px;margin-bottom:6px}
+.who.a{background:#000;color:#f2f2f2}
+.who.a .av{background:#1c1c1c;border:2px solid #3a3a3a}
+.who.k{background:#fff7fa;color:#3b1e2b}
+.who.k .av{background:#ffd3e3;color:#a32858}
+.who:active{filter:brightness(1.15)}
+
+/* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .top h1{font-size:28px;letter-spacing:.01em}
+.me{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px 5px 5px;font-weight:600;cursor:pointer;min-height:40px}
+.me i{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-style:normal;font-family:var(--font-display);font-weight:700}
 .datenav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .datenav .lbl{flex:1;text-align:center;font-family:var(--font-display);font-weight:700;font-size:22px}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;cursor:pointer;line-height:1}
+.iconbtn:disabled{opacity:.35}
 .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer}
-</style>
-<div class="top">
-  <h1>Workout</h1>
-  <button class="pill" id="todayBtn" type="button" hidden>Back to today</button>
-</div>
 
-<section id="view-today" aria-label="Today">
-<style>
+/* today */
 .status{border-radius:16px;padding:14px 16px;margin-bottom:12px;border:1px solid var(--line);background:var(--card)}
 .status .big{font-family:var(--font-display);font-weight:700;font-size:26px}
 .status .sub{color:var(--mute);font-size:14px}
-.status.done{background:var(--good-bg);border-color:transparent}
-.status.done .big{color:var(--good)}
-.status.missed{background:var(--bad-bg);border-color:transparent}
-.status.missed .big{color:var(--bad)}
+.status.done{background:var(--done-bg);border-color:transparent;color:var(--done-ink)}
+.status.done .sub{color:var(--done-ink);opacity:.8}
+.status.missed{border-style:dashed;border-color:var(--miss-line)}
+.status.missed .big{color:var(--miss-ink)}
 .toggles{display:grid;gap:10px;margin-bottom:12px}
-.tg{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:var(--card);cursor:pointer;min-height:68px}
+.tgw{border-radius:16px;border:2px solid var(--line);background:var(--card);overflow:hidden}
+.tgw.on{border-color:var(--accent)}
+.tg{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px 16px;border:0;background:none;cursor:pointer;min-height:68px}
 .tg .box{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--mute);display:grid;place-items:center;font-weight:700;color:transparent}
 .tg .t{font-family:var(--font-display);font-weight:700;font-size:20px;display:block}
 .tg .d{font-size:14px;color:var(--mute);display:block}
-.tg[aria-pressed="true"]{border-color:var(--accent)}
 .tg[aria-pressed="true"] .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.tg.dim{opacity:.55}
+.tgw.dim{opacity:.5}
+.parts{padding:0 16px 14px}
+.parts .lb{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .card h2{font-size:18px;margin-bottom:10px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:600}
-select,input[type=number],input[type=email],input[type=password],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+select,input[type=number],textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
 textarea{resize:vertical;min-height:72px}
-.btn{width:100%;padding:14px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--font-display);font-weight:700;font-size:20px;cursor:pointer;margin-bottom:12px}
-.streak{color:var(--mute);font-size:14px;text-align:center;margin-top:4px}
+.btn{width:100%;padding:14px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--font-display);font-weight:700;font-size:20px;cursor:pointer;margin-bottom:10px}
+.btn.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btns{margin-bottom:2px}
+.note{color:var(--mute);font-size:14px;text-align:center;margin-top:4px}
+.level{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.level b{font-family:var(--font-display);font-size:20px}
+.level span{font-size:14px;color:var(--mute)}
+
+/* plan */
+.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.grp>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-height:52px}
+.grp>summary::-webkit-details-marker{display:none}
+.grp h2{font-size:20px}
+.grp .meta{color:var(--mute);font-size:14px;text-align:right}
+.grp .intro-t{padding:0 16px 12px;color:var(--mute);font-size:14px}
+.ex{padding:10px 16px;border-top:1px solid var(--line)}
+.ex .n{font-weight:600}
+.ex .h{color:var(--mute);font-size:14px}
+.ex .e{font-size:14px;margin-top:4px;padding-left:10px;border-left:3px solid var(--accent)}
+.ex .e b{font-weight:600}
+.ex .a{font-size:14px;font-weight:600;color:var(--accent);margin-top:3px}
+.rule{padding:10px 16px;border-top:1px solid var(--line)}
+.sechead{font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.08em;color:var(--mute);margin:18px 4px 8px;text-transform:uppercase}
+.gobtn{margin:4px 16px 14px;width:calc(100% - 32px);padding:11px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--font-display);font-weight:700;font-size:17px;cursor:pointer}
+
+/* progress */
+.who-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sw{position:relative;width:52px;height:30px;border-radius:99px;border:0;background:var(--line);cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);transition:left .2s}
+.sw[aria-checked="true"]{background:var(--accent)}
+.sw[aria-checked="true"]::after{left:25px;background:var(--accent-ink)}
+.pp{border-radius:20px;padding:14px;margin-bottom:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.pp h2.pn{font-size:24px;margin:2px 2px 10px;display:flex;align-items:center;gap:8px}
+.pp h2.pn i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:inline-block}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile .v{font-family:var(--font-display);font-weight:700;font-size:38px;line-height:1}
+.tile .k{color:var(--mute);font-size:13px;margin-top:4px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cell{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.1;padding:0;color:var(--ink)}
+button.cell{cursor:pointer}
+.cell small{font-size:10px;color:var(--mute)}
+.cell.done{background:var(--done-bg);border-color:transparent;color:var(--done-ink);font-weight:600}
+.cell.done small{color:var(--done-ink)}
+.cell.missed{border-style:dashed;border-color:var(--miss-line);color:var(--miss-ink);background:transparent}
+.cell.off{opacity:.3}
+.cell.today{outline:2px solid var(--accent);outline-offset:1px}
+.legend{display:flex;gap:14px;color:var(--mute);font-size:13px;margin:8px 0 2px;flex-wrap:wrap}
+.list div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
+.list div:first-child{border-top:0}
+.bars{display:grid;gap:6px}
+.bars .b{display:grid;grid-template-columns:84px 1fr 24px;gap:8px;align-items:center;font-size:14px}
+.bars .t{height:10px;border-radius:99px;background:var(--card2);overflow:hidden}
+.bars .t i{display:block;height:100%;background:var(--accent)}
+
+/* tabs + timer */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{flex:1;border:0;background:none;padding:14px 8px;font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--mute);cursor:pointer;min-height:56px}
+.tabs button[aria-current="page"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.ov .phase{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:.08em;text-align:center;margin-top:8px}
+.ov .count{font-family:var(--font-display);font-weight:700;font-size:130px;line-height:1;text-align:center;margin:10px 0}
+.ov .mv{font-family:var(--font-display);font-weight:700;font-size:30px;text-align:center}
+.ov .how{color:var(--mute);text-align:center;margin:6px 0 4px}
+.ov .easy{text-align:center;font-size:14px;margin:4px auto 10px;max-width:420px;background:var(--soft);border-radius:12px;padding:8px 12px}
+.ov .info{color:var(--mute);text-align:center}
+.ov .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0}
+.ov .bar i{display:block;height:100%;background:var(--accent);width:0}
+.ov .ctl{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ov .ctl button{padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-family:var(--font-display);font-weight:700;font-size:20px;cursor:pointer}
+.ov.work .phase,.ov.work .count{color:var(--accent)}
+.ov.rest .phase,.ov.rest .count{color:var(--mute)}
+.ov .full{grid-column:1/-1}
+.ov .full.go{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 </style>
+</head>
+<body data-p="a">
+
+<div class="splash" id="splash" aria-hidden="true">
+  <div class="logo"><svg width="58" height="58" viewBox="0 0 64 64" fill="#f2f2f2"><rect x="14" y="29" width="36" height="6" rx="3"/><rect x="9" y="18" width="8" height="28" rx="3"/><rect x="2" y="23" width="6" height="18" rx="3"/><rect x="47" y="18" width="8" height="28" rx="3"/><rect x="56" y="23" width="6" height="18" rx="3"/></svg></div>
+  <h1>Workout</h1>
+  <p>Show up. Every day counts.</p>
+</div>
+
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="Who is working out?" hidden>
+  <div class="q">WHO'S WORKING OUT?</div>
+  <button class="who a" type="button" data-who="a"><span class="av">A</span><span class="nm">Aniruddh</span><span class="ds">Core 15, gym and add-ons</span></button>
+  <button class="who k" type="button" data-who="k"><span class="av">K</span><span class="nm">Katyayani</span><span class="ds">Gentle start, back-friendly, lots of stretching</span></button>
+</div>
+
+<div class="wrap">
+<div class="top">
+  <h1>Workout</h1>
+  <button class="me" id="meBtn" type="button" aria-label="Switch person"><i id="meAv">A</i><span id="meName">Aniruddh</span> <span aria-hidden="true">&#8644;</span></button>
+</div>
+
+<section id="view-today" aria-label="Today">
   <div class="datenav">
     <button class="iconbtn" id="prev" type="button" aria-label="Previous day">&#8249;</button>
     <div class="lbl" id="dateLabel"></div>
     <button class="iconbtn" id="next" type="button" aria-label="Next day">&#8250;</button>
   </div>
+  <button class="pill" id="todayBtn" type="button" hidden style="display:block;margin:-4px auto 12px">Back to today</button>
   <div class="status" id="status"><div class="big" id="stBig"></div><div class="sub" id="stSub"></div></div>
-  <button class="btn" id="startTimer" type="button">Start guided Core 15</button>
+  <div class="level" id="levelBox" hidden><div><b id="lvT"></b><br><span id="lvS"></span></div><span id="lvN" style="text-align:right"></span></div>
+  <div class="btns">
+    <button class="btn" id="startMain" type="button"></button>
+    <button class="btn ghost" id="startStretch" type="button" hidden>Start guided Back relief stretch</button>
+  </div>
   <div class="toggles">
-    <button class="tg" id="tg-gym" type="button" aria-pressed="false"><span class="box">&#10003;</span><span><span class="t">Gym</span><span class="d">Counts as the full day</span></span></button>
-    <button class="tg" id="tg-core" type="button" aria-pressed="false"><span class="box">&#10003;</span><span><span class="t">Core 15</span><span class="d">3 rounds, 5 moves, no equipment</span></span></button>
-    <button class="tg" id="tg-floor" type="button" aria-pressed="false"><span class="box">&#10003;</span><span><span class="t">Floor 5</span><span class="d">Minimum for a worst day</span></span></button>
+    <div class="tgw" id="w-gym">
+      <button class="tg" id="tg-gym" type="button" aria-pressed="false"><span class="box">&#10003;</span><span><span class="t">Gym</span><span class="d">Counts as the full day</span></span></button>
+      <div class="parts" id="parts" hidden><div class="lb">What did you train? Pick all that apply</div><div class="chips" id="chips"></div></div>
+    </div>
+    <div class="tgw" id="w-core"><button class="tg" id="tg-core" type="button" aria-pressed="false"><span class="box">&#10003;</span><span><span class="t" id="coreT"></span><span class="d" id="coreD"></span></span></button></div>
+    <div class="tgw" id="w-floor"><button class="tg" id="tg-floor" type="button" aria-pressed="false"><span class="box">&#10003;</span><span><span class="t" id="floorT"></span><span class="d" id="floorD"></span></span></button></div>
   </div>
   <div class="card">
     <h2>Add-on</h2>
@@ -113,161 +228,176 @@ textarea{resize:vertical;min-height:72px}
   </div>
   <div class="card">
     <div class="row">
-      <div><label for="push">Push-up best (one round)</label><input id="push" type="number" inputmode="numeric" min="0" max="500" placeholder="0"></div>
-      <div></div>
+      <div id="pushBox"><label for="push">Push-up best (one round)</label><input id="push" type="number" inputmode="numeric" min="0" max="500" placeholder="0"></div>
+      <div id="feelBox"><label for="feel">Back today</label><select id="feel"><option value="">Not set</option><option>Good</option><option>A bit stiff</option><option>Sore</option></select></div>
     </div>
     <div style="margin-top:10px"><label for="notes">Notes</label><textarea id="notes" placeholder="How it felt, where you trained"></textarea></div>
   </div>
-  <div class="streak" id="streakLine"></div>
+  <div class="note" id="streakLine"></div>
 </section>
 
-<section id="view-plan" aria-label="Plan" hidden>
-<style>
-.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
-.grp>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;gap:10px;align-items:baseline;min-height:52px}
-.grp>summary::-webkit-details-marker{display:none}
-.grp h2{font-size:20px}
-.grp .meta{color:var(--mute);font-size:14px;text-align:right}
-.ex{padding:10px 16px;border-top:1px solid var(--line)}
-.ex .n{font-weight:600}
-.ex .h{color:var(--mute);font-size:14px}
-.ex .a{font-size:14px;font-weight:600;color:var(--accent);margin-top:2px}
-.rule{padding:10px 16px;border-top:1px solid var(--line)}
-</style>
-  <div id="planBox"></div>
-</section>
+<section id="view-plan" aria-label="Plan" hidden><div id="planBox"></div></section>
 
 <section id="view-progress" aria-label="Progress" hidden>
-<style>
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.tile .v{font-family:var(--font-display);font-weight:700;font-size:38px;line-height:1}
-.tile .k{color:var(--mute);font-size:13px;margin-top:4px}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cell{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.1;cursor:pointer;padding:0}
-.cell small{font-size:10px;color:var(--mute)}
-.cell.done{background:var(--good-bg);border-color:transparent;color:var(--good);font-weight:600}
-.cell.done small{color:var(--good)}
-.cell.missed{background:var(--bad-bg);border-color:transparent;color:var(--bad);font-weight:600}
-.cell.missed small{color:var(--bad)}
-.cell.off{opacity:.4;cursor:default}
-.cell.today{outline:2px solid var(--accent);outline-offset:1px}
-.legend{display:flex;gap:14px;color:var(--mute);font-size:13px;margin:8px 0 12px}
-.list{display:grid;gap:0}
-.list div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
-.list div:first-child{border-top:0}
-</style>
-  <div class="tiles">
-    <div class="tile"><div class="v num" id="s-streak">0</div><div class="k">Current streak (days)</div></div>
-    <div class="tile"><div class="v num" id="s-best">0</div><div class="k">Best streak</div></div>
-    <div class="tile"><div class="v num" id="s-7">0/7</div><div class="k">Done, last 7 days</div></div>
-    <div class="tile"><div class="v num" id="s-add7">0</div><div class="k">Add-ons, last 7 days</div></div>
-  </div>
-  <div class="card">
-    <h2>Last 4 weeks</h2>
-    <div class="cal" id="cal"></div>
-    <div class="legend"><span>Green: done</span><span>Red: missed</span><span>Tap a day to edit</span></div>
-  </div>
-  <div class="card">
-    <h2>Totals</h2>
-    <div class="list" id="totals"></div>
-  </div>
-  <div class="card" id="syncCard" hidden>
-    <h2>Sync</h2>
-    <div class="streak" id="syncState" style="text-align:left;margin:0"></div>
-  </div>
+  <div class="card who-toggle"><span id="otherLbl">Show Katyayani's progress</span><button class="sw" id="otherSw" type="button" role="switch" aria-checked="true" aria-labelledby="otherLbl"></button></div>
+  <div id="progBox"></div>
+  <div class="note" id="syncState"></div>
 </section>
-
 </div>
 
-<style>
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tabs button{flex:1;border:0;background:none;padding:14px 8px;font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--mute);cursor:pointer;min-height:56px}
-.tabs button[aria-current="page"]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
-.ov{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
-.ov .phase{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:.08em;text-align:center;margin-top:8px}
-.ov .count{font-family:var(--font-display);font-weight:700;font-size:140px;line-height:1;text-align:center;margin:12px 0}
-.ov .mv{font-family:var(--font-display);font-weight:700;font-size:32px;text-align:center}
-.ov .how{color:var(--mute);text-align:center;margin:6px 0 16px}
-.ov .info{color:var(--mute);text-align:center}
-.ov .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:14px 0}
-.ov .bar i{display:block;height:100%;background:var(--accent);width:0}
-.ov .ctl{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ov .ctl button{padding:14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-family:var(--font-display);font-weight:700;font-size:20px;cursor:pointer}
-.ov.work .phase,.ov.work .count{color:var(--accent)}
-.ov.rest .phase,.ov.rest .count{color:var(--good)}
-.ov .full{grid-column:1/-1;background:var(--accent)!important;color:var(--accent-ink);border-color:transparent!important}
-</style>
 <nav class="tabs" aria-label="Sections">
   <button type="button" data-view="today">Today</button>
   <button type="button" data-view="plan">Plan</button>
   <button type="button" data-view="progress">Progress</button>
 </nav>
 
-<div class="ov" id="timer" role="dialog" aria-modal="true" aria-label="Guided Core 15" hidden>
+<div class="ov" id="timer" role="dialog" aria-modal="true" aria-label="Guided routine" hidden>
   <div class="info" id="tInfo"></div>
   <div class="phase" id="tPhase"></div>
   <div class="count num" id="tCount">45</div>
   <div class="mv" id="tMove"></div>
   <div class="how" id="tHow"></div>
+  <div class="easy" id="tEasy" hidden></div>
   <div class="bar"><i id="tBar"></i></div>
   <div class="info" id="tNext"></div>
   <div class="ctl">
     <button type="button" id="tPause">Pause</button>
     <button type="button" id="tSkip">Skip</button>
-    <button type="button" id="tClose" class="full" style="background:var(--card)!important;color:var(--ink);border-color:var(--line)!important">Close</button>
+    <button type="button" id="tClose" class="full">Close</button>
   </div>
 </div>
 
 <script>
-/* Paste your Firebase web app config values here to turn on sync. */
 window.WT_FIREBASE={apiKey:"AIzaSyBj293sgPEph15Exo2Er0tpdMRBHAetGUU",authDomain:"workout-tracker-e18fd.firebaseapp.com",projectId:"workout-tracker-e18fd",appId:"1:569924136874:web:f59ee335fd758d343845d3"};
 </script>
 <script>
 (function(){
 "use strict";
-var START="2026-12-15";
-var ADDONS=["Strength - room","Strength - gym","Intervals / run","Swim","Long walk","Mobility"];
-var CORE=[
+
+/* ================= content ================= */
+var GYM_PARTS=["Chest","Back","Shoulders","Arms","Legs","Glutes","Core","Full body","Cardio"];
+
+/* ---- Aniruddh ---- */
+var A_CORE=[
  {n:"Push-ups (hard version)",d:"3 sec down, pause, push up fast. Harder: feet on a chair"},
  {n:"Split squats",d:"Back foot on a bed or chair. Switch legs each round"},
  {n:"Single-leg glute bridge",d:"One foot down, other leg up. Switch legs each round"},
  {n:"Sit-ups",d:"Arms across chest, curl all the way up, lower slowly"},
  {n:"Superman raises",d:"Face down, lift arms and legs, hold 2 sec at the top"}
 ];
-var PLAN=[
- {t:"Floor 5",m:"Worst days, 5 min",open:false,rows:[
+var A_PLAN=[
+ {t:"Floor 5",m:"Worst days, 5 min",rows:[
   ["Push-ups","Chest to floor, body in a straight line","2 rounds x 10"],
   ["Squats","Feet shoulder-width, sit back and down","2 rounds x 15"],
   ["Plank","Elbows under shoulders, squeeze glutes","2 rounds x 30 sec"],
   ["Glute bridge","Lie on back, lift hips, pause at the top","2 rounds x 10"]]},
- {t:"Core 15",m:"Every day, 15 min",open:true,rows:CORE.map(function(c){return [c.n,c.d,"3 rounds x 45 sec"];}).concat([["Rest","15 sec after every move","15 sec"]])},
- {t:"Add-on: Strength - room",m:"20-25 min",open:false,rows:[
+ {t:"Core 15",m:"Every day, 15 min",open:true,rows:A_CORE.map(function(c){return [c.n,c.d,"3 rounds x 45 sec"];}).concat([["Rest","15 sec after every move","15 sec"]])},
+ {t:"Add-on: Strength - room",m:"20-25 min",rows:[
   ["Pike push-ups","Hips high like an upside-down V, lower your head toward the floor","4 sets x 8-12"],
   ["Split squats","Same as above, go slower on the way down","4 sets x 10 each leg"],
   ["Single-leg hip hinge","Stand on one leg, bend forward with a flat back, reach toward the floor","4 sets x 10 each leg"],
   ["Leg raises","Lie on back, raise straight legs, lower slowly without touching the floor","4 sets x 12"]]},
- {t:"Add-on: Strength - gym",m:"40-45 min, counts as the full day",open:false,rows:[
+ {t:"Add-on: Strength - gym",m:"40-45 min, counts as the full day",rows:[
   ["Squat or leg press","Controlled, full range","3 sets x 8-10"],
   ["Bench press or shoulder press","Pick one","3 sets x 8-10"],
   ["Row or lat pulldown","Pull to your chest, squeeze your back","3 sets x 8-10"],
   ["Romanian deadlift","Slight knee bend, push hips back, flat back","3 sets x 8"]]},
- {t:"Add-on: Intervals / run",m:"25-40 min",open:false,rows:[
+ {t:"Add-on: Intervals / run",m:"25-40 min",rows:[
   ["Hard / easy intervals","Run or fast walk hard for 30 sec, easy for 90 sec","8 rounds, about 16 min"],
   ["Steady jog or brisk walk","Alternative to intervals, a pace where you can still talk","30 min"]]},
- {t:"Add-on: Swim",m:"20-30 min",open:false,rows:[["Easy laps","Any stroke, steady pace","20-30 min"]]},
- {t:"Add-on: Long walk",m:"30-60 min",open:false,rows:[["Brisk walk","Outdoors, in the airport or on a treadmill","30-60 min"]]},
- {t:"Add-on: Mobility",m:"10 min",open:false,rows:[
+ {t:"Add-on: Swim",m:"20-30 min",rows:[["Easy laps","Any stroke, steady pace","20-30 min"]]},
+ {t:"Add-on: Long walk",m:"30-60 min",rows:[["Brisk walk","Outdoors, in the airport or on a treadmill","30-60 min"]]},
+ {t:"Add-on: Mobility",m:"10 min",rows:[
   ["Cat-cow","On all fours, round and arch your back slowly","10 reps"],
   ["Lunge stretch","Back knee down, push hips forward","30 sec each side"],
   ["Hamstring stretch","Seated or standing, reach toward toes with a flat back","30 sec each side"],
   ["Shoulder circles","Big slow circles forwards and backwards","10 each way"]]},
  {t:"Rules",m:"",open:true,rules:[
-  "Gym counts as the full day. Skip the Core 15 and tick Gym.",
+  "Gym counts as the full day. Skip the Core 15, tick Gym and pick what you trained.",
   "When all 3 rounds feel easy, make it harder: push-ups slower, then feet up on a chair, then archer push-ups.",
   "Never miss twice. Skip once if you must, but do the Floor 5 at minimum the next day."]}
 ];
 
+/* ---- Katyayani: back-friendly, slow ramp, every move has an easier version ---- */
+var K_MOVES=[
+ {n:"Wall push-ups",d:"Hands on a wall at shoulder height, step back, bend elbows, push away. Keep your tummy lightly tight.",e:"Stand closer to the wall and bend only halfway."},
+ {n:"Chair sit-to-stand",d:"Sit on the front of a chair, feet flat, stand up tall, sit back down slowly.",e:"Use a higher seat or push off the armrests."},
+ {n:"Glute bridge",d:"Lie on your back, knees bent, squeeze your bum and lift your hips a little, lower slowly.",e:"Just squeeze and lift a few cm, or only squeeze without lifting."},
+ {n:"Bird dog",d:"On hands and knees, slide one arm forward and the opposite leg back, keep your back flat. Swap sides.",e:"Move only an arm, or only a leg, keeping knees on the floor."},
+ {n:"Dead bug",d:"Lie on your back, knees bent up at 90 degrees, arms up. Slowly lower one heel to tap the floor, swap.",e:"Keep both feet on the floor and slide one heel out and back."}
+];
+/* Level = how many Gentle 15 days are done. Ramps rounds and work time slowly. */
+var K_LEVELS=[
+ {at:0,name:"Level 1",rounds:2,work:30,rest:30,mins:"about 10 min",tip:"Weeks 1-2 roughly. Easier versions are fine."},
+ {at:10,name:"Level 2",rounds:3,work:30,rest:30,mins:"15 min",tip:"Same moves, one more round."},
+ {at:24,name:"Level 3",rounds:3,work:40,rest:20,mins:"15 min",tip:"Longer work, shorter rest."}
+];
+var K_STRETCH={
+ relief:{t:"Back relief",m:"8 min, best for a sore or stiff back",rows:[
+  {n:"Pelvic tilts",d:"Lie on your back, knees bent. Gently flatten your lower back into the floor, then relax. Slow and small.",e:"Do fewer, smaller movements.",dur:45},
+  {n:"Single knee to chest",d:"Lie on your back, hug one knee toward your chest, other foot stays on the floor.",e:"Hold behind your thigh instead of the knee.",dur:30,sides:true},
+  {n:"Cat-cow",d:"On hands and knees, slowly round your back up, then let it dip gently. Move with your breath.",e:"Make the movement smaller, or do it seated in a chair.",dur:45},
+  {n:"Child's pose",d:"Kneel, sit back toward your heels, reach your arms forward and rest your forehead down.",e:"Put a pillow under your hips or chest.",dur:45},
+  {n:"Lying knee twist",d:"On your back, knees bent, let both knees drop slowly to one side. Shoulders stay down.",e:"Only let the knees drop a little way.",dur:30,sides:true},
+  {n:"Figure-4 hip stretch",d:"On your back, cross one ankle over the other knee, gently pull the bottom leg toward you.",e:"Keep the bottom foot on the floor, don't pull.",dur:30,sides:true},
+  {n:"Lying hamstring stretch",d:"On your back, loop a towel around one foot and raise the straight leg until you feel a gentle stretch.",e:"Keep the knee slightly bent.",dur:30,sides:true},
+  {n:"Belly breathing",d:"Lie still, one hand on your belly. Breathe in slowly through your nose so the belly rises, out slowly.",e:"",dur:45}
+ ]},
+ desk:{t:"Desk break",m:"3 min, every 1-2 hours of sitting",rows:[
+  {n:"Seated neck stretch",d:"Sit tall, tilt your ear toward your shoulder, keep the other shoulder down.",e:"Tilt only a little.",dur:20,sides:true},
+  {n:"Shoulder rolls",d:"Roll shoulders up, back and down slowly.",e:"",dur:20},
+  {n:"Seated twist",d:"Sit tall, turn your chest gently to one side, hand on the chair back.",e:"Turn only partway.",dur:20,sides:true},
+  {n:"Seated side bend",d:"One arm overhead, lean gently to the other side.",e:"Keep the arm at shoulder height.",dur:20,sides:true},
+  {n:"Standing back extension",d:"Stand, hands on your lower back, lean back very gently and return.",e:"Just stand tall and squeeze your shoulder blades.",dur:20}
+ ]},
+ hips:{t:"Hips and hamstrings",m:"7 min, after walking or sitting long",rows:[
+  {n:"Kneeling hip flexor stretch",d:"One knee down on a cushion, other foot in front. Tuck your hips under and shift forward slightly.",e:"Hold a chair for balance and move less.",dur:30,sides:true},
+  {n:"Standing calf stretch",d:"Hands on a wall, one leg back, heel down, lean in gently.",e:"Shorter step back.",dur:30,sides:true},
+  {n:"Butterfly",d:"Sit, soles of feet together, let knees fall out. Sit tall.",e:"Sit against a wall or on a cushion.",dur:45},
+  {n:"Thread the needle",d:"On hands and knees, slide one arm under your body along the floor, rest your shoulder down.",e:"Slide the arm only halfway.",dur:30,sides:true},
+  {n:"Sphinx",d:"Lie on your front, prop up on your forearms, relax your hips. Only if it feels good on your back.",e:"Lie flat on your front and just breathe.",dur:30},
+  {n:"Doorway chest stretch",d:"Forearm on a door frame, step through gently until you feel the chest open.",e:"Elbow lower than the shoulder, smaller step.",dur:30,sides:true}
+ ]},
+ bed:{t:"Bedtime unwind",m:"5 min, in bed",rows:[
+  {n:"Knees to chest",d:"Hug both knees in and rock gently side to side.",e:"One knee at a time.",dur:45},
+  {n:"Lying knee twist",d:"Knees bent, drop both slowly to one side.",e:"Only drop a little way.",dur:30,sides:true},
+  {n:"Happy baby",d:"Hold the outsides of your feet with knees wide, relax your back.",e:"Hold behind your knees instead.",dur:30},
+  {n:"Legs up the wall",d:"Lie with your legs resting up a wall or headboard, arms relaxed.",e:"Rest lower legs on a pillow or chair.",dur:60},
+  {n:"Belly breathing",d:"Slow breaths into the belly, longer out-breath.",e:"",dur:60}
+ ]}
+};
+var K_PLAN_STATIC={
+ floor:{t:"Stretch",m:"Minimum day, 3-8 min",desc:"Any one stretch routine below counts. On a bad back day, Back relief is the best choice."},
+ addons:{t:"Add-ons",m:"Optional extras",rows:[
+  ["Walk","Start with 10 min at an easy pace. Add 5 min a week up to 30-40 min.","10-40 min"],
+  ["Extra stretch session","Any routine below, morning or night.","5-10 min"],
+  ["Beginner yoga","Gentle or restorative classes or videos. Skip deep back bends and deep forward folds for now.","15-30 min"],
+  ["Swim or water walking","Very kind on the back.","15-30 min"],
+  ["Cycling, easy","Stationary or outdoors, flat routes, sit tall.","10-20 min"]]},
+ gym:{t:"Gym",m:"Optional, counts as the full day",rows:[
+  ["Leg press (light)","Feet hip-width, lower only as far as your back stays flat on the pad.","2 sets x 10-12"],
+  ["Seated cable row","Sit tall, pull to your belly, squeeze shoulder blades.","2 sets x 10-12"],
+  ["Lat pulldown","Pull the bar to your upper chest, don't lean back much.","2 sets x 10-12"],
+  ["Chest press machine","Controlled, back against the pad.","2 sets x 10-12"],
+  ["Treadmill or bike","Easy pace to finish.","10 min"]]},
+ rules:["Gentle is the point. You should finish feeling you could have done a bit more.",
+  "A mild stretch or muscle effort is fine. Stop a move if it causes sharp pain, pain that shoots down a leg, numbness or tingling.",
+  "If the back pain is lasting, getting worse or wakes you up, check with a doctor or physiotherapist before pushing on.",
+  "You move up a level automatically after 10, then 24 Gentle 15 days. If a level still feels hard, use the easier versions; no rush.",
+  "Do at least the Stretch on any day. Never miss twice.",
+  "Breathe out on the effort and never hold your breath."]
+};
+
+var P={
+ a:{id:"a",key:"aniruddh",name:"Aniruddh",start:"2026-12-15",theme:"#000000",
+    core:{t:"Core 15",d:"3 rounds, 5 moves, no equipment"},floor:{t:"Floor 5",d:"Minimum for a worst day"},
+    addons:["Strength - room","Strength - gym","Intervals / run","Swim","Long walk","Mobility"]},
+ k:{id:"k",key:"katyayani",name:"Katyayani",start:null,theme:"#fff7fa",
+    core:{t:"Gentle 15",d:"5 easy moves, back-friendly"},floor:{t:"Stretch",d:"Any stretch routine, minimum day"},
+    addons:["Walk","Extra stretch session","Beginner yoga","Swim or water walking","Cycling, easy"]}
+};
+
+/* ================= helpers ================= */
 function $(s){return document.querySelector(s);}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function pad(n){return (n<10?"0":"")+n;}
@@ -277,197 +407,327 @@ function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d);}
 function today(){return ymd(new Date());}
 function lbl(s){return parse(s).toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});}
 
-/* ---------- state ---------- */
-var logs={};
-try{logs=JSON.parse(localStorage.getItem("wt-logs")||"{}")||{};}catch(e){logs={};}
-var sel=today();
-if(sel<START)sel=START;
-var dbRef=null,dbBase="",timers={},dirty={};
+/* ================= state ================= */
+var LS={a:"wt-logs",k:"wt-logs-katyayani"};
+var logs={a:{},k:{}};
+["a","k"].forEach(function(w){try{logs[w]=JSON.parse(localStorage.getItem(LS[w])||"{}")||{};}catch(e){logs[w]={};}});
+var me="a",sel=today(),view="today";
+var showOther=true;try{showOther=localStorage.getItem("wt-show-other")!=="0";}catch(e){}
+var fsAdapter=null,ready={a:false,k:false},timers={},dirty={a:{},k:{}};
 
+function startOf(w){
+  if(P[w].start)return P[w].start;
+  var ks=Object.keys(logs[w]).filter(function(k){return isDone(logs[w][k]);}).sort();
+  var t=today();
+  return ks.length&&ks[0]<t?ks[0]:t;
+}
 function norm(l){
   l=l||{};
   var m=l.mins===""||l.mins==null?null:Number(l.mins);
   var p=l.push===""||l.push==null?null:Number(l.push);
   return {gym:!!l.gym,core:!!l.core,floor:!!l.floor,addon:typeof l.addon==="string"?l.addon:"",
-    mins:isNaN(m)?null:m,push:isNaN(p)?null:p,notes:typeof l.notes==="string"?l.notes:""};
+    mins:isNaN(m)?null:m,push:isNaN(p)?null:p,notes:typeof l.notes==="string"?l.notes:"",
+    parts:Array.isArray(l.parts)?l.parts.filter(function(x){return GYM_PARTS.indexOf(x)>=0;}):[],
+    feel:typeof l.feel==="string"?l.feel:""};
 }
 function isDone(l){return !!(l&&(l.gym||l.core||l.floor));}
-function saveLocal(){try{localStorage.setItem("wt-logs",JSON.stringify(logs));}catch(e){}}
-function pushRemote(d){
-  if(!dbRef){dirty[d]=1;return;}
-  clearTimeout(timers[d]);
-  timers[d]=setTimeout(function(){
-    delete timers[d];
-    try{var r=dbRef.doc(dbBase+"/"+d).set(norm(logs[d]));if(r&&r.catch)r.catch(function(){});}catch(e){}
+function saveLocal(w){try{localStorage.setItem(LS[w],JSON.stringify(logs[w]));}catch(e){}}
+function pushRemote(w,d){
+  if(!fsAdapter||!ready[w]){dirty[w][d]=1;return;}
+  var id=w+d;clearTimeout(timers[id]);
+  timers[id]=setTimeout(function(){
+    delete timers[id];
+    fsAdapter.set("tracker/"+P[w].key+"/logs/"+d,norm(logs[w][d])).catch(function(){});
   },500);
 }
 function update(d,patch){
-  var cur=norm(logs[d]);
+  var cur=norm(logs[me][d]);
   for(var k in patch)cur[k]=patch[k];
-  logs[d]=cur;
-  saveLocal();pushRemote(d);renderAll();
+  logs[me][d]=cur;
+  saveLocal(me);pushRemote(me,d);render();
 }
 
-/* ---------- stats ---------- */
-function calc(){
-  var t=today(),days=[],d;
-  for(d=START;d<=t;d=addDays(d,1))days.push(d);
+/* ================= stats ================= */
+function calc(w){
+  var L=logs[w],t=today(),S=startOf(w),days=[],d;
+  for(d=S;d<=t;d=addDays(d,1))days.push(d);
   var cur=0,i;
   for(i=days.length-1;i>=0;i--){
-    if(isDone(logs[days[i]]))cur++;
+    if(isDone(L[days[i]]))cur++;
     else if(days[i]===t)continue;
     else break;
   }
   var best=0,run=0;
-  days.forEach(function(x){
-    if(isDone(logs[x])){run++;if(run>best)best=run;}
-    else if(x!==t)run=0;
-  });
+  days.forEach(function(x){if(isDone(L[x])){run++;if(run>best)best=run;}else if(x!==t)run=0;});
   var from=addDays(t,-6),done7=0,add7=0;
-  Object.keys(logs).forEach(function(k){
-    if(k>=from&&k<=t){if(isDone(logs[k]))done7++;if(logs[k].addon)add7++;}
-  });
-  var tot={gym:0,core:0,floor:0,add:0,missed:0,push:0,done:0};
-  Object.keys(logs).forEach(function(k){
-    var l=logs[k];
-    if(l.gym)tot.gym++;if(l.core)tot.core++;if(l.floor)tot.floor++;if(l.addon)tot.add++;
+  Object.keys(L).forEach(function(k){if(k>=from&&k<=t){if(isDone(L[k]))done7++;if(L[k].addon)add7++;}});
+  var tot={gym:0,core:0,floor:0,add:0,missed:0,push:0,done:0},parts={};
+  Object.keys(L).forEach(function(k){
+    var l=norm(L[k]);
+    if(l.gym){tot.gym++;l.parts.forEach(function(p){parts[p]=(parts[p]||0)+1;});}
+    if(l.core)tot.core++;if(l.floor)tot.floor++;if(l.addon)tot.add++;
     if(isDone(l))tot.done++;
     if(l.push>tot.push)tot.push=l.push;
   });
-  days.forEach(function(x){if(x<t&&!isDone(logs[x]))tot.missed++;});
-  return {cur:cur,best:best,done7:done7,add7:add7,tot:tot};
+  days.forEach(function(x){if(x<t&&!isDone(L[x]))tot.missed++;});
+  return {cur:cur,best:best,done7:done7,add7:add7,tot:tot,parts:parts,start:S};
+}
+function kLevel(){
+  var n=0;Object.keys(logs.k).forEach(function(k){if(logs.k[k].core)n++;});
+  var i=K_LEVELS.length-1;while(i>0&&n<K_LEVELS[i].at)i--;
+  return {lv:K_LEVELS[i],idx:i,count:n,next:K_LEVELS[i+1]||null};
 }
 
-/* ---------- today view ---------- */
+/* ================= person + theme ================= */
+function setPerson(w){
+  me=w;
+  try{sessionStorage.setItem("wt-me",w);localStorage.setItem("wt-last",w);}catch(e){}
+  document.body.setAttribute("data-p",w);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content",P[w].theme);
+  $("#meAv").textContent=P[w].name[0];$("#meName").textContent=P[w].name;
+  $("#coreT").textContent=P[w].core.t;$("#floorT").textContent=P[w].floor.t;$("#floorD").textContent=P[w].floor.d;
+  var o=w==="a"?"k":"a";$("#otherLbl").textContent="Show "+P[o].name+"'s progress";
+  var sa=$("#addon");sa.textContent="";
+  var o0=el("option",null,"None");o0.value="";sa.appendChild(o0);
+  P[w].addons.forEach(function(a){var op=el("option",null,a);op.value=a;sa.appendChild(op);});
+  $("#pushBox").hidden=w!=="a";$("#feelBox").hidden=w!=="k";
+  $("#startStretch").hidden=w!=="k";
+  $("#notes").placeholder=w==="a"?"How it felt, where you trained":"How it felt, anything that hurt";
+  if(sel<startOf(w))sel=startOf(w);
+  renderPlan();render();
+}
+
+/* ================= today ================= */
 function focusedIn(id){var a=document.activeElement;return a&&a.id===id;}
 function renderToday(){
-  var t=today(),l=norm(logs[sel]),done=isDone(l);
+  var t=today(),l=norm(logs[me][sel]),done=isDone(l),S=startOf(me);
   $("#dateLabel").textContent=(sel===t?"Today, ":"")+lbl(sel);
   $("#todayBtn").hidden=sel===t;
-  $("#prev").disabled=sel<=START;
+  $("#prev").disabled=sel<=S;
   var st=$("#status");st.className="status";
-  var big,sub;
+  var big,sub,c=P[me].core.t,f=P[me].floor.t;
   if(done){
     st.classList.add("done");big="Done";
-    sub=l.gym?"Gym day, nothing else needed":(l.core?"Core 15 complete":"Floor 5 complete, aim for Core 15 tomorrow");
+    sub=l.gym?("Gym day"+(l.parts.length?": "+l.parts.join(", "):", pick what you trained below")):(l.core?c+" complete":f+" done, aim for "+c+" tomorrow");
   }else if(sel>t){big="Upcoming";sub="Nothing logged yet";}
-  else if(sel===t){big="Not done yet";sub="Do the Core 15, or the Floor 5 at minimum";}
+  else if(sel===t){big="Not done yet";sub="Do the "+c+", or the "+f+" at minimum";}
   else{st.classList.add("missed");big="Missed";sub="Tick what you did if you forgot to log it";}
   $("#stBig").textContent=big;$("#stSub").textContent=sub;
+
+  if(me==="k"){
+    var L=kLevel();
+    $("#levelBox").hidden=false;
+    $("#lvT").textContent=L.lv.name+" of 3";
+    $("#lvS").textContent=L.lv.rounds+" rounds, "+L.lv.work+" sec on / "+L.lv.rest+" sec rest, "+L.lv.mins;
+    $("#lvN").textContent=L.next?(L.next.at-L.count)+" more to "+L.next.name:"Top level";
+    $("#coreD").textContent="5 easy moves, "+L.lv.mins;
+    $("#startMain").textContent="Start guided Gentle 15";
+  }else{
+    $("#levelBox").hidden=true;
+    $("#coreD").textContent=P.a.core.d;
+    $("#startMain").textContent="Start guided Core 15";
+  }
+
   ["gym","core","floor"].forEach(function(k){
-    var b=$("#tg-"+k);b.setAttribute("aria-pressed",l[k]?"true":"false");
-    b.classList.toggle("dim",l.gym&&k!=="gym");
+    $("#tg-"+k).setAttribute("aria-pressed",l[k]?"true":"false");
+    $("#w-"+k).classList.toggle("on",!!l[k]);
+    $("#w-"+k).classList.toggle("dim",l.gym&&k!=="gym");
   });
+  $("#parts").hidden=!l.gym;
+  document.querySelectorAll("#chips .chip").forEach(function(ch){ch.setAttribute("aria-pressed",l.parts.indexOf(ch.dataset.p)>=0?"true":"false");});
   if(!focusedIn("addon"))$("#addon").value=l.addon;
   if(!focusedIn("mins"))$("#mins").value=l.mins==null?"":l.mins;
   if(!focusedIn("push"))$("#push").value=l.push==null?"":l.push;
+  if(!focusedIn("feel"))$("#feel").value=l.feel;
   if(!focusedIn("notes"))$("#notes").value=l.notes;
-  var s=calc();
+  var s=calc(me);
   $("#streakLine").textContent=s.cur>0?("Streak: "+s.cur+(s.cur===1?" day":" days")+". Never miss twice."):"No streak yet. One day starts it.";
 }
 
-/* ---------- plan view ---------- */
+/* ================= plan ================= */
+function exRow(n,h,a,e){
+  var x=el("div","ex");x.appendChild(el("div","n",n));x.appendChild(el("div","h",h));
+  if(e){var ee=el("div","e");ee.appendChild(el("b",null,"Easier: "));ee.appendChild(document.createTextNode(e));x.appendChild(ee);}
+  if(a)x.appendChild(el("div","a",a));
+  return x;
+}
+function group(t,m,open){
+  var d=el("details","grp");if(open)d.open=true;
+  var s=el("summary");s.appendChild(el("h2",null,t));s.appendChild(el("span","meta",m));d.appendChild(s);
+  return d;
+}
 function renderPlan(){
   var box=$("#planBox");box.textContent="";
-  PLAN.forEach(function(g){
-    var d=el("details","grp");if(g.open)d.open=true;
-    var s=el("summary");s.appendChild(el("h2",null,g.t));s.appendChild(el("span","meta",g.m));d.appendChild(s);
-    if(g.rows)g.rows.forEach(function(r){
-      var x=el("div","ex");x.appendChild(el("div","n",r[0]));x.appendChild(el("div","h",r[1]));x.appendChild(el("div","a",r[2]));d.appendChild(x);
+  if(me==="a"){
+    A_PLAN.forEach(function(g){
+      var d=group(g.t,g.m,g.open);
+      if(g.rows)g.rows.forEach(function(r){d.appendChild(exRow(r[0],r[1],r[2]));});
+      if(g.rules)g.rules.forEach(function(r){d.appendChild(el("div","rule",r));});
+      box.appendChild(d);
     });
-    if(g.rules)g.rules.forEach(function(r){d.appendChild(el("div","rule",r));});
+    return;
+  }
+  var L=kLevel();
+  var g=group("Gentle 15",L.lv.name+", "+L.lv.mins,true);
+  g.appendChild(el("div","intro-t","Do all 5 moves, rest, then repeat for "+L.lv.rounds+" rounds. Each move: "+L.lv.work+" sec, then "+L.lv.rest+" sec rest. Go slowly and use the easier version whenever you need it."));
+  K_MOVES.forEach(function(m){g.appendChild(exRow(m.n,m.d,L.lv.rounds+" rounds x "+L.lv.work+" sec",m.e));});
+  var gb=el("button","gobtn","Start guided Gentle 15");gb.type="button";gb.addEventListener("click",function(){startTimer("main");});g.appendChild(gb);
+  box.appendChild(g);
+
+  var lv=group("How the levels ramp up","Automatic");
+  K_LEVELS.forEach(function(x,i){
+    lv.appendChild(exRow(x.name+(i===L.idx?" (you are here)":""),x.rounds+" rounds, "+x.work+" sec on / "+x.rest+" sec rest, "+x.mins+". "+x.tip,i?"From "+x.at+" Gentle 15 days":"Start here"));
+  });
+  box.appendChild(lv);
+
+  box.appendChild(el("div","sechead","Stretches"));
+  var f=group(K_PLAN_STATIC.floor.t,K_PLAN_STATIC.floor.m,true);
+  f.appendChild(el("div","intro-t",K_PLAN_STATIC.floor.desc+" Hold each stretch still or move gently, never bounce. You should feel a gentle pull, not pain."));
+  box.appendChild(f);
+  Object.keys(K_STRETCH).forEach(function(key){
+    var r=K_STRETCH[key];
+    var d=group(r.t,r.m,key==="relief");
+    r.rows.forEach(function(s){d.appendChild(exRow(s.n,s.d,s.dur+" sec"+(s.sides?" each side":""),s.e));});
+    var b=el("button","gobtn","Start guided "+r.t);b.type="button";
+    b.addEventListener("click",function(){startTimer("stretch",key);});
+    d.appendChild(b);
     box.appendChild(d);
   });
+
+  box.appendChild(el("div","sechead","Extras"));
+  [K_PLAN_STATIC.addons,K_PLAN_STATIC.gym].forEach(function(x){
+    var d=group(x.t,x.m);x.rows.forEach(function(r){d.appendChild(exRow(r[0],r[1],r[2]));});box.appendChild(d);
+  });
+  var ru=group("Rules for a happy back","",true);
+  K_PLAN_STATIC.rules.forEach(function(r){ru.appendChild(el("div","rule",r));});
+  box.appendChild(ru);
 }
 
-/* ---------- progress view ---------- */
-function renderProgress(){
-  var s=calc(),t=today();
-  $("#s-streak").textContent=s.cur;$("#s-best").textContent=s.best;
-  $("#s-7").textContent=s.done7+"/7";$("#s-add7").textContent=s.add7;
-  var cal=$("#cal");cal.textContent="";
-  var i,d;
-  for(i=27;i>=0;i--){
-    d=addDays(t,-i);
-    var b=el("button","cell");b.type="button";
-    var off=d<START;
-    if(off)b.classList.add("off");
-    else if(isDone(logs[d]))b.classList.add("done");
-    else if(d<t)b.classList.add("missed");
+/* ================= progress ================= */
+function tile(v,k){var t=el("div","tile");t.appendChild(el("div","v num",String(v)));t.appendChild(el("div","k",k));return t;}
+function personProgress(w,editable){
+  var s=calc(w),t=today(),L=logs[w];
+  var sec=el("div","pp");sec.setAttribute("data-p",w);
+  var h=el("h2","pn");h.appendChild(el("i"));h.appendChild(document.createTextNode(P[w].name+(w===me?" (you)":"")));sec.appendChild(h);
+  var tiles=el("div","tiles");
+  tiles.appendChild(tile(s.cur,"Current streak (days)"));tiles.appendChild(tile(s.best,"Best streak"));
+  tiles.appendChild(tile(s.done7+"/7","Done, last 7 days"));tiles.appendChild(tile(s.add7,"Add-ons, last 7 days"));
+  sec.appendChild(tiles);
+
+  var cc=el("div","card");cc.appendChild(el("h2",null,"Last 4 weeks"));
+  var cal=el("div","cal");
+  for(var i=27;i>=0;i--){
+    var d=addDays(t,-i),off=d<s.start;
+    var b=el(editable&&!off?"button":"div","cell");if(editable&&!off)b.type="button";
+    if(off)b.classList.add("off");else if(isDone(L[d]))b.classList.add("done");else if(d<t)b.classList.add("missed");
     if(d===t)b.classList.add("today");
     b.appendChild(el("span","num",String(parse(d).getDate())));
     b.appendChild(el("small",null,parse(d).toLocaleDateString("en-IN",{weekday:"narrow"})));
-    b.setAttribute("aria-label",lbl(d)+(off?"":(isDone(logs[d])?", done":(d<t?", missed":""))));
-    if(off)b.disabled=true;
-    else (function(day){b.addEventListener("click",function(){sel=day;show("today");});})(d);
+    b.setAttribute("aria-label",lbl(d)+(off?"":(isDone(L[d])?", done":(d<t?", missed":""))));
+    if(editable&&!off)(function(day){b.addEventListener("click",function(){sel=day;show("today");});})(d);
     cal.appendChild(b);
   }
-  var tt=$("#totals");tt.textContent="";
-  [["Days done",s.tot.done],["Gym days",s.tot.gym],["Core 15 days",s.tot.core],["Floor 5 days",s.tot.floor],
-   ["Add-on sessions",s.tot.add],["Missed days",s.tot.missed],["Best push-up round",s.tot.push]].forEach(function(r){
-    var row=el("div");row.appendChild(el("span",null,r[0]));row.appendChild(el("strong","num",String(r[1])));tt.appendChild(row);
-  });
+  cc.appendChild(cal);
+  cc.appendChild((function(){var lg=el("div","legend");lg.appendChild(el("span",null,"Filled: done"));lg.appendChild(el("span",null,"Dashed: missed"));if(editable)lg.appendChild(el("span",null,"Tap a day to edit"));return lg;})());
+  sec.appendChild(cc);
+
+  var pk=Object.keys(s.parts);
+  if(pk.length){
+    var pc=el("div","card");pc.appendChild(el("h2",null,"Gym: what got trained"));
+    var bars=el("div","bars"),mx=0;pk.forEach(function(k){if(s.parts[k]>mx)mx=s.parts[k];});
+    GYM_PARTS.filter(function(p){return s.parts[p];}).forEach(function(p){
+      var r=el("div","b");r.appendChild(el("span",null,p));
+      var tr=el("span","t"),ii=el("i");ii.style.width=(100*s.parts[p]/mx)+"%";tr.appendChild(ii);r.appendChild(tr);
+      r.appendChild(el("strong","num",String(s.parts[p])));bars.appendChild(r);
+    });
+    pc.appendChild(bars);sec.appendChild(pc);
+  }
+
+  var tc=el("div","card");tc.appendChild(el("h2",null,"Totals"));
+  var list=el("div","list");
+  var rows=[["Days done",s.tot.done],["Gym days",s.tot.gym],[P[w].core.t+" days",s.tot.core],[P[w].floor.t+" days",s.tot.floor],["Add-on sessions",s.tot.add],["Missed days",s.tot.missed]];
+  if(w==="a")rows.push(["Best push-up round",s.tot.push]);
+  else rows.push(["Gentle 15 level",kLevel().lv.name]);
+  rows.forEach(function(r){var row=el("div");row.appendChild(el("span",null,r[0]));row.appendChild(el("strong","num",String(r[1])));list.appendChild(row);});
+  tc.appendChild(list);sec.appendChild(tc);
+  return sec;
+}
+function renderProgress(){
+  var box=$("#progBox");box.textContent="";
+  var o=me==="a"?"k":"a";
+  $("#otherSw").setAttribute("aria-checked",showOther?"true":"false");
+  box.appendChild(personProgress(me,true));
+  if(showOther)box.appendChild(personProgress(o,false));
 }
 
-function renderAll(){renderToday();renderProgress();}
+function render(){renderToday();if(view==="progress")renderProgress();}
 
-/* ---------- tabs ---------- */
+/* ================= tabs ================= */
 var VIEWS=["today","plan","progress"];
 function show(v){
   if(VIEWS.indexOf(v)<0)v="today";
+  view=v;
   VIEWS.forEach(function(x){
     $("#view-"+x).hidden=x!==v;
     var b=document.querySelector('.tabs button[data-view="'+x+'"]');
     if(x===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
   });
-  try{if(location.hash!=="#"+v)location.hash=v;}catch(e){}
-  renderAll();
+  try{if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);}catch(e){}
+  if(v==="plan")renderPlan();
+  render();
   window.scrollTo(0,0);
 }
 
-/* ---------- guided timer ---------- */
-var T={steps:[],i:0,end:0,left:0,paused:false,iv:null,ac:null,total:0};
+/* ================= guided timer ================= */
+var T={steps:[],i:0,end:0,left:0,paused:false,iv:null,ac:null,logField:null};
 function beep(f,ms){
-  try{
-    if(!T.ac)return;
-    var o=T.ac.createOscillator(),g=T.ac.createGain();
-    o.frequency.value=f;g.gain.value=0.15;o.connect(g);g.connect(T.ac.destination);
-    o.start();o.stop(T.ac.currentTime+ms/1000);
-  }catch(e){}
+  try{if(T.ac){var o=T.ac.createOscillator(),g=T.ac.createGain();o.frequency.value=f;g.gain.value=0.15;o.connect(g);g.connect(T.ac.destination);o.start();o.stop(T.ac.currentTime+ms/1000);}}catch(e){}
   try{if(navigator.vibrate)navigator.vibrate(ms);}catch(e){}
 }
-function buildSteps(){
+function buildSteps(kind,key){
   var s=[],r,m;
-  for(r=0;r<3;r++)for(m=0;m<5;m++){
-    s.push({type:"work",r:r,m:m,dur:45});
-    if(!(r===2&&m===4))s.push({type:"rest",r:r,m:m,dur:15});
+  if(kind==="stretch"){
+    var rows=K_STRETCH[key].rows,list=[];
+    rows.forEach(function(x){
+      if(x.sides){list.push({n:x.n+" (left)",d:x.d,e:x.e,dur:x.dur});list.push({n:x.n+" (right)",d:x.d,e:x.e,dur:x.dur});}
+      else list.push({n:x.n,d:x.d,e:x.e,dur:x.dur});
+    });
+    list.forEach(function(x,i){
+      s.push({type:"work",label:"Stretch "+(i+1)+" of "+list.length,n:x.n,d:x.d,e:x.e,dur:x.dur});
+      if(i<list.length-1)s.push({type:"rest",label:"Get into the next one",n:"Switch",d:"",dur:10,next:list[i+1].n});
+    });
+    return {steps:s,title:K_STRETCH[key].t,field:"floor"};
   }
-  return s;
+  var moves=me==="k"?K_MOVES:A_CORE,lv=me==="k"?kLevel().lv:{rounds:3,work:45,rest:15};
+  for(r=0;r<lv.rounds;r++)for(m=0;m<moves.length;m++){
+    s.push({type:"work",label:"Round "+(r+1)+" of "+lv.rounds+", move "+(m+1)+" of "+moves.length,n:moves[m].n,d:moves[m].d,e:moves[m].e,dur:lv.work});
+    var last=r===lv.rounds-1&&m===moves.length-1;
+    if(!last){var nm=moves[(m+1)%moves.length];s.push({type:"rest",label:"Rest",n:"Breathe",d:"",dur:lv.rest,next:nm.n});}
+  }
+  return {steps:s,title:P[me].core.t,field:"core"};
 }
-function startTimer(){
+function startTimer(kind,key){
   try{var AC=window.AudioContext||window.webkitAudioContext;if(AC&&!T.ac)T.ac=new AC();if(T.ac&&T.ac.resume)T.ac.resume();}catch(e){}
-  T.steps=buildSteps();T.i=0;T.paused=false;
+  var b=buildSteps(kind,key);
+  T.steps=b.steps;T.title=b.title;T.field=b.field;T.paused=false;T.logOnClose=false;
   $("#timer").hidden=false;$("#tPause").hidden=false;$("#tSkip").hidden=false;
-  $("#tPause").textContent="Pause";
+  $("#tPause").textContent="Pause";$("#tClose").textContent="Close";$("#tClose").classList.remove("go");
   setStep(0);
   clearInterval(T.iv);T.iv=setInterval(tick,250);
-  $("#tClose").focus();
 }
 function setStep(i){
   T.i=i;var s=T.steps[i];
   if(!s){finish();return;}
   T.left=s.dur*1000;T.end=Date.now()+T.left;
   var ov=$("#timer");ov.classList.remove("work","rest");ov.classList.add(s.type);
-  $("#tPhase").textContent=s.type==="work"?"WORK":"REST";
-  var mv=CORE[s.m];
-  $("#tInfo").textContent="Round "+(s.r+1)+" of 3, move "+(s.m+1)+" of 5";
-  if(s.type==="work"){$("#tMove").textContent=mv.n;$("#tHow").textContent=mv.d;}
-  else{
-    var nr=s.m===4?s.r+1:s.r,nm=s.m===4?0:s.m+1;
-    $("#tMove").textContent="Breathe";$("#tHow").textContent="Next: "+CORE[nm].n+(s.m===4?" (round "+(nr+1)+")":"");
-  }
+  $("#tPhase").textContent=s.type==="work"?(T.field==="floor"?"HOLD":"WORK"):"REST";
+  $("#tInfo").textContent=T.title+" · "+s.label;
+  $("#tMove").textContent=s.n;
+  $("#tHow").textContent=s.type==="work"?s.d:"Next: "+s.next;
+  var ez=$("#tEasy");
+  if(s.type==="work"&&s.e){ez.hidden=false;ez.textContent="Easier: "+s.e;}else ez.hidden=true;
   var nx=T.steps[i+1];
-  $("#tNext").textContent=nx?("Up next: "+(nx.type==="rest"?"15 sec rest":CORE[nx.m].n)):"Last move";
+  $("#tNext").textContent=nx?("Up next: "+(nx.type==="rest"?nx.dur+" sec rest":nx.n)):"Last one";
   beep(s.type==="work"?880:520,200);
   draw();
 }
@@ -477,108 +737,104 @@ function draw(){
   $("#tCount").textContent=String(Math.ceil(ms/1000));
   $("#tBar").style.width=(100*(1-ms/(s.dur*1000)))+"%";
 }
-function tick(){
-  if(T.paused)return;
-  if(Date.now()>=T.end){setStep(T.i+1);return;}
-  draw();
-}
+function tick(){if(T.paused)return;if(Date.now()>=T.end){setStep(T.i+1);return;}draw();}
 function finish(){
   clearInterval(T.iv);T.iv=null;
-  var ov=$("#timer");ov.classList.remove("work","rest");
-  $("#tPhase").textContent="DONE";$("#tCount").textContent="15";
-  $("#tMove").textContent="Core 15 complete";$("#tHow").textContent="Log it for this day.";
+  $("#timer").classList.remove("work","rest");
+  $("#tPhase").textContent="DONE";$("#tCount").textContent="\u2713";
+  $("#tMove").textContent=T.title+" complete";$("#tHow").textContent="Nice work. Log it for this day.";$("#tEasy").hidden=true;
   $("#tInfo").textContent="";$("#tNext").textContent="";$("#tBar").style.width="100%";
   $("#tPause").hidden=true;$("#tSkip").hidden=true;
-  $("#tClose").textContent="Log it and close";
-  T.logOnClose=true;
-  beep(660,400);
+  $("#tClose").textContent="Log it and close";$("#tClose").classList.add("go");
+  T.logOnClose=true;beep(660,400);
 }
 function closeTimer(){
-  clearInterval(T.iv);T.iv=null;
-  $("#timer").hidden=true;
-  var log=T.logOnClose;T.logOnClose=false;
-  $("#tClose").textContent="Close";
-  if(log)update(sel,{core:true});
+  clearInterval(T.iv);T.iv=null;$("#timer").hidden=true;
+  if(T.logOnClose){var p={};p[T.field]=true;update(sel,p);}
+  T.logOnClose=false;
 }
 
-/* ---------- wiring ---------- */
-var sa=$("#addon");
-var o0=el("option",null,"None");o0.value="";sa.appendChild(o0);
-ADDONS.forEach(function(a){var o=el("option",null,a);o.value=a;sa.appendChild(o);});
-
-["gym","core","floor"].forEach(function(k){
-  $("#tg-"+k).addEventListener("click",function(){var l=norm(logs[sel]);var p={};p[k]=!l[k];update(sel,p);});
+/* ================= wiring ================= */
+GYM_PARTS.forEach(function(p){
+  var c=el("button","chip",p);c.type="button";c.dataset.p=p;c.setAttribute("aria-pressed","false");
+  c.addEventListener("click",function(){
+    var l=norm(logs[me][sel]),i=l.parts.indexOf(p),arr=l.parts.slice();
+    if(i>=0)arr.splice(i,1);else arr.push(p);
+    arr.sort(function(a,b){return GYM_PARTS.indexOf(a)-GYM_PARTS.indexOf(b);});
+    update(sel,{parts:arr,gym:true});
+  });
+  $("#chips").appendChild(c);
 });
-sa.addEventListener("change",function(){update(sel,{addon:sa.value});});
+["gym","core","floor"].forEach(function(k){
+  $("#tg-"+k).addEventListener("click",function(){var l=norm(logs[me][sel]);var p={};p[k]=!l[k];update(sel,p);});
+});
+$("#addon").addEventListener("change",function(){update(sel,{addon:this.value});});
 ["mins","push"].forEach(function(id){
   $("#"+id).addEventListener("input",function(){var v=this.value;var p={};p[id]=v===""?null:Math.max(0,Number(v));update(sel,p);});
 });
+$("#feel").addEventListener("change",function(){update(sel,{feel:this.value});});
 $("#notes").addEventListener("input",function(){update(sel,{notes:this.value.slice(0,500)});});
-$("#prev").addEventListener("click",function(){if(sel>START){sel=addDays(sel,-1);renderAll();}});
-$("#next").addEventListener("click",function(){sel=addDays(sel,1);renderAll();});
-$("#todayBtn").addEventListener("click",function(){sel=today();renderAll();});
-$("#startTimer").addEventListener("click",startTimer);
+$("#prev").addEventListener("click",function(){if(sel>startOf(me)){sel=addDays(sel,-1);render();}});
+$("#next").addEventListener("click",function(){sel=addDays(sel,1);render();});
+$("#todayBtn").addEventListener("click",function(){sel=today();render();});
+$("#startMain").addEventListener("click",function(){startTimer("main");});
+$("#startStretch").addEventListener("click",function(){startTimer("stretch","relief");});
 $("#tPause").addEventListener("click",function(){
   if(!T.paused){T.left=Math.max(0,T.end-Date.now());T.paused=true;this.textContent="Resume";}
   else{T.end=Date.now()+T.left;T.paused=false;this.textContent="Pause";}
 });
 $("#tSkip").addEventListener("click",function(){setStep(T.i+1);});
 $("#tClose").addEventListener("click",closeTimer);
+$("#otherSw").addEventListener("click",function(){showOther=!showOther;try{localStorage.setItem("wt-show-other",showOther?"1":"0");}catch(e){}renderProgress();});
 document.querySelectorAll(".tabs button").forEach(function(b){b.addEventListener("click",function(){show(b.getAttribute("data-view"));});});
-window.addEventListener("hashchange",function(){var v=location.hash.replace("#","");if(VIEWS.indexOf(v)>=0)show(v);});
+$("#meBtn").addEventListener("click",openIntro);
+document.querySelectorAll(".who").forEach(function(b){b.addEventListener("click",function(){
+  $("#intro").hidden=true;sel=today();setPerson(b.dataset.who);show(view);
+});});
 
-renderPlan();
-show(VIEWS.indexOf(location.hash.replace("#",""))>=0?location.hash.replace("#",""):"today");
-
-/* ---------- sync across devices (private to this person) ---------- */
-var unsub=null;
-function stopSync(){if(unsub){try{unsub();}catch(e){}}unsub=null;dbRef=null;dbBase="";}
-function startSync(db,base){
-  stopSync();
-  var first=true;
-  unsub=db.collection(base).onSnapshot(function(snap){
-    var remote={};
-    snap.docs.forEach(function(d){remote[d.id]=d.data();});
-    Object.keys(remote).forEach(function(k){if(timers[k])return;logs[k]=norm(remote[k]);});
-    saveLocal();
-    var serverRead=!(snap.metadata&&snap.metadata.fromCache);
-    if(first&&serverRead){
-      first=false;dbRef=db;dbBase=base;
-      Object.keys(logs).forEach(function(k){if(!remote[k]||dirty[k])pushRemote(k);});
-      dirty={};
-    }else if(!dbRef){dbRef=db;dbBase=base;}
-    renderAll();
-  },function(){});
+/* ================= splash -> intro ================= */
+function openIntro(){
+  var last="a";try{last=localStorage.getItem("wt-last")||"a";}catch(e){}
+  $("#intro").hidden=false;
+  var b=document.querySelector('.who[data-who="'+last+'"]');if(b)b.focus();
+}
+var h=location.hash.replace("#","");if(VIEWS.indexOf(h)>=0)view=h;
+var sessMe=null;try{sessMe=sessionStorage.getItem("wt-me");}catch(e){}
+setPerson(sessMe||"a");show(view);
+var sp=$("#splash");
+if(sessMe){sp.remove();}
+else{
+  setTimeout(function(){sp.classList.add("fade");openIntro();setTimeout(function(){sp.remove();},420);},1300);
 }
 
-/* claude.ai hosting */
+/* ================= sync (Firebase, open single log per person) ================= */
+function listen(F,fs,w){
+  var first=true;
+  F.onSnapshot(F.collection(fs,"tracker/"+P[w].key+"/logs"),{includeMetadataChanges:true},function(snap){
+    var remote={};
+    snap.docs.forEach(function(d){remote[d.id]=d.data();});
+    Object.keys(remote).forEach(function(k){if(timers[w+k])return;logs[w][k]=norm(remote[k]);});
+    saveLocal(w);
+    var server=!(snap.metadata&&snap.metadata.fromCache);
+    if(first&&server){
+      first=false;ready[w]=true;
+      Object.keys(logs[w]).forEach(function(k){if(!remote[k]||dirty[w][k])pushRemote(w,k);});
+      dirty[w]={};
+    }
+    render();
+  },function(){$("#syncState").textContent="Sync is unavailable. Logs are saved on this device only.";});
+}
 (async function(){
-  try{
-    if(!window.claude||!claude.use)return;
-    var user=await claude.use("user"),db=await claude.use("db");
-    if(!user||!db||!user.id)return;
-    var id=await user.id();
-    startSync(db,"data/users/"+id+"/lists/logs");
-  }catch(e){}
-})();
-
-/* Firebase (GitHub Pages and other hosts): one shared log, no sign-in */
-(async function(){
-  var cfg=window.WT_FIREBASE;
-  if(window.claude||!cfg||!cfg.apiKey)return;
-  var st=$("#syncState");
-  $("#syncCard").hidden=false;
+  var cfg=window.WT_FIREBASE,st=$("#syncState");
+  if(!cfg||!cfg.apiKey){st.textContent="Logs are saved on this device only.";return;}
   st.textContent="Connecting...";
   try{
     var B="https://www.gstatic.com/firebasejs/10.14.1/";
     var A=await import(B+"firebase-app.js"),F=await import(B+"firebase-firestore.js");
-    var app=A.initializeApp(cfg),fs=F.getFirestore(app);
-    var adapter={
-      collection:function(p){return {onSnapshot:function(cb,er){return F.onSnapshot(F.collection(fs,p),{includeMetadataChanges:true},cb,function(e){st.textContent="Sync is unavailable. Logs are saved on this device only.";if(er)er(e);});}};},
-      doc:function(p){return {set:function(data){return F.setDoc(F.doc(fs,p),data);}};}
-    };
-    st.textContent="Synced online. Your logs are shared across your devices.";
-    startSync(adapter,"tracker/aniruddh/logs");
+    var fs=F.getFirestore(A.initializeApp(cfg));
+    fsAdapter={set:function(p,data){return F.setDoc(F.doc(fs,p),data);}};
+    listen(F,fs,"a");listen(F,fs,"k");
+    st.textContent="Synced online across your devices.";
   }catch(e){st.textContent="Sync is unavailable right now. Logs are saved on this device only.";}
 })();
 })();
