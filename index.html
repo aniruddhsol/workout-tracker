@@ -19,13 +19,13 @@
 :root,[data-p="a"]{
   --bg:#000000; --card:#0e0e0e; --card2:#181818; --ink:#f2f2f2; --mute:#8d8d8d; --line:#262626;
   --accent:#f2f2f2; --accent-ink:#000000; --soft:#1f1f1f;
-  --done-bg:#e8e8e8; --done-ink:#000000; --miss-ink:#6f6f6f; --miss-line:#3a3a3a;
+  --done-bg:#e8e8e8; --done-ink:#000000; --miss-ink:#6f6f6f; --miss-line:#3a3a3a; --a-col:#f2f2f2; --k-col:#ff6fa3;
   color-scheme:dark;
 }
 [data-p="k"]{
   --bg:#fff7fa; --card:#ffffff; --card2:#fff0f5; --ink:#3b1e2b; --mute:#8f6878; --line:#f5d7e3;
   --accent:#e2558a; --accent-ink:#ffffff; --soft:#ffe6ef;
-  --done-bg:#ffd3e3; --done-ink:#a32858; --miss-ink:#b39aa5; --miss-line:#e9cbd7;
+  --done-bg:#ffd3e3; --done-ink:#a32858; --miss-ink:#b39aa5; --miss-line:#e9cbd7; --a-col:#2b1a22; --k-col:#e2558a;
   color-scheme:light;
 }
 :root{--font-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;--font-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -149,6 +149,15 @@ button.cell{cursor:pointer}
 .cell.missed{border-style:dashed;border-color:var(--miss-line);color:var(--miss-ink);background:transparent}
 .cell.off{opacity:.3}
 .cell.today{outline:2px solid var(--accent);outline-offset:1px}
+.cal2 .cell{gap:3px;justify-content:center}
+.cal2 .cell.both{background:var(--soft);border-color:transparent}
+.dots{display:flex;gap:4px;height:10px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;box-sizing:border-box}
+.dot.a{--c:var(--a-col)}.dot.k{--c:var(--k-col)}
+.dot.done{background:var(--c)}
+.dot.missed{border:1.5px dashed var(--c);opacity:.55}
+.dot.off{visibility:hidden}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .legend{display:flex;gap:14px;color:var(--mute);font-size:13px;margin:8px 0 2px;flex-wrap:wrap}
 .list div{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
 .list div:first-child{border-top:0}
@@ -614,22 +623,6 @@ function personProgress(w,editable){
   tiles.appendChild(tile(s.done7+"/7","Done, last 7 days"));tiles.appendChild(tile(s.add7,"Add-ons, last 7 days"));
   sec.appendChild(tiles);
 
-  var cc=el("div","card");cc.appendChild(el("h2",null,"Last 4 weeks"));
-  var cal=el("div","cal");
-  for(var i=27;i>=0;i--){
-    var d=addDays(t,-i),off=d<s.start;
-    var b=el(editable&&!off?"button":"div","cell");if(editable&&!off)b.type="button";
-    if(off)b.classList.add("off");else if(isDone(L[d]))b.classList.add("done");else if(d<t)b.classList.add("missed");
-    if(d===t)b.classList.add("today");
-    b.appendChild(el("span","num",String(parse(d).getDate())));
-    b.appendChild(el("small",null,parse(d).toLocaleDateString("en-IN",{weekday:"narrow"})));
-    b.setAttribute("aria-label",lbl(d)+(off?"":(isDone(L[d])?", done":(d<t?", missed":""))));
-    if(editable&&!off)(function(day){b.addEventListener("click",function(){sel=day;show("today");});})(d);
-    cal.appendChild(b);
-  }
-  cc.appendChild(cal);
-  cc.appendChild((function(){var lg=el("div","legend");lg.appendChild(el("span",null,"Filled: done"));lg.appendChild(el("span",null,"Dashed: missed"));if(editable)lg.appendChild(el("span",null,"Tap a day to edit"));return lg;})());
-  sec.appendChild(cc);
 
   var pk=Object.keys(s.parts);
   if(pk.length){
@@ -652,10 +645,43 @@ function personProgress(w,editable){
   tc.appendChild(list);sec.appendChild(tc);
   return sec;
 }
+function sharedCalendar(){
+  var t=today(),o=me==="a"?"k":"a",who=showOther?["a","k"]:[me],S={};
+  who.forEach(function(w){S[w]=startOf(w);});
+  var cc=el("div","card");cc.appendChild(el("h2",null,showOther?"Last 4 weeks, together":"Last 4 weeks"));
+  var cal=el("div","cal cal2");
+  for(var i=27;i>=0;i--){
+    var d=addDays(t,-i),mineOff=d<S[me];
+    var b=el(mineOff?"div":"button","cell");if(!mineOff)b.type="button";
+    if(d===t)b.classList.add("today");
+    b.appendChild(el("span","num",String(parse(d).getDate())));
+    var dots=el("span","dots"),aria=[],allDone=true;
+    who.forEach(function(w){
+      var st=d<S[w]?"off":(isDone(logs[w][d])?"done":(d<t?"missed":"off"));
+      if(st!=="done")allDone=false;
+      dots.appendChild(el("i","dot "+w+" "+st));
+      if(st!=="off")aria.push(P[w].name+" "+st);
+    });
+    if(allDone)b.classList.add("both");
+    b.appendChild(dots);
+    b.setAttribute("aria-label",lbl(d)+(aria.length?", "+aria.join(", "):""));
+    if(!mineOff)(function(day){b.addEventListener("click",function(){sel=day;show("today");});})(d);
+    cal.appendChild(b);
+  }
+  cc.appendChild(cal);
+  var lg=el("div","legend");
+  who.forEach(function(w){var sp=el("span");var ii=el("i");ii.style.background="var(--"+w+"-col)";sp.appendChild(ii);sp.appendChild(document.createTextNode(P[w].name));lg.appendChild(sp);});
+  lg.appendChild(el("span",null,"Filled: done · Dashed: missed"));
+  if(showOther)lg.appendChild(el("span",null,"Shaded: both done"));
+  lg.appendChild(el("span",null,"Tap a day to edit yours"));
+  cc.appendChild(lg);
+  return cc;
+}
 function renderProgress(){
   var box=$("#progBox");box.textContent="";
   var o=me==="a"?"k":"a";
   $("#otherSw").setAttribute("aria-checked",showOther?"true":"false");
+  box.appendChild(sharedCalendar());
   box.appendChild(personProgress(me,true));
   if(showOther)box.appendChild(personProgress(o,false));
 }
